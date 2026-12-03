@@ -1,0 +1,19 @@
+{# Reiter der Seite „Datensicherung“.
+   Aufruf: {% with data_tab='transfer' %}{% include "data_transfer/_data_tabs.html" %}{% endwith %}
+   Eine Erweiterung ergänzt Reiter (<li class="nav-item">…) in
+   data_transfer/_data_tabs_extra.html — die gehostete Version die automatischen
+   Backups. Gibt es keinen weiteren Reiter (selbst gehostet), entfällt die
+   Reiterleiste ganz. #}
+{% set _extra_tabs %}{% include "data_transfer/_data_tabs_extra.html" ignore missing %}{% endset %}
+{% if _extra_tabs | trim %}
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item">
+    <a class="nav-link{{ ' active' if data_tab == 'transfer' }}"
+       href="{{ url_for('data_transfer.index') }}"
+       {% if data_tab == 'transfer' %}aria-current="page"{% endif %}>
+      <i class="fas fa-exchange-alt me-1"></i> Export &amp; Import
+    </a>
+  </li>
+  {{ _extra_tabs }}
+</ul>
+{% endif %}

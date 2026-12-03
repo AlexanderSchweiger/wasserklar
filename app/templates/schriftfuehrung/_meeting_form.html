@@ -1,18 +1,20 @@
 {# Gemeinsamer Formular-Body für Neu + Bearbeiten einer Sitzung (Modal-Body). #}
 {% from "schriftfuehrung/_richtext.html" import rt %}
 {#
-  Vorausgefüllte Standardtexte für Neuanlage je nach Sitzungstyp.
+  Vorausgefüllte Standardtexte für Neuanlage je nach Sitzungstyp. Sie stehen auf
+  der Einladung (Brief an die Eingeladenen), nicht im Protokoll; {anrede} wird je
+  Empfänger ersetzt (app.schriftfuehrung.documents.personalize).
   meeting_type wird nur ausgewertet wenn meeting=None (Neuanlage).
 #}
 {% set _defaults_board = {
   'heading': 'Einladung zur Vorstandssitzung',
-  'intro': '<p>' ~ term('The_chairman') ~ ' eröffnet die Vorstandssitzung und begrüßt die Anwesenden. Er stellt die ordnungsgemäße Einladung sowie die Beschlussfähigkeit des Vorstands fest.</p>',
-  'closing': '<p>Da keine weiteren Punkte vorliegen, schließt ' ~ term('the_chairman') ~ ' die Vorstandssitzung und dankt den Anwesenden für ihre Teilnahme.</p><p>' ~ term('The_chairman') ~ '<br>Name</p>'
+  'intro': '<p>{anrede},</p><p>wir laden Sie zur nächsten Vorstandssitzung ein. Die Tagesordnung finden Sie unten.</p>',
+  'closing': '<p>Sollten Sie verhindert sein, geben Sie bitte rechtzeitig Bescheid.</p><p>Mit freundlichen Grüßen<br>' ~ term('chairman') ~ '<br>Name</p>'
 } %}
 {% set _defaults_assembly = {
   'heading': 'Einladung zur Hauptversammlung',
-  'intro': '<p>' ~ term('The_chairman') ~ ' eröffnet die ordentliche Hauptversammlung und begrüßt die erschienenen Mitglieder. Er stellt fest, dass die Einladung fristgerecht ergangen ist und die Versammlung beschlussfähig ist.</p>',
-  'closing': '<p>Da keine weiteren Wortmeldungen vorliegen, schließt ' ~ term('the_chairman') ~ ' die Hauptversammlung und dankt den Mitgliedern für ihre Teilnahme.</p><p>' ~ term('The_chairman') ~ '<br>Name</p>'
+  'intro': '<p>{anrede},</p><p>wir laden Sie herzlich zur ordentlichen Hauptversammlung ein. Die Tagesordnung finden Sie unten.</p>',
+  'closing': '<p>Anträge zur Tagesordnung bitten wir bis spätestens eine Woche vor der Versammlung schriftlich einzubringen.</p><p>Mit freundlichen Grüßen<br>' ~ term('chairman') ~ '<br>Name</p>'
 } %}
 {% macro meeting_form_fields(meeting=None, meeting_type=None) %}
 {%- if meeting %}
@@ -75,6 +77,7 @@
   <div class="col-12">
     <label class="form-label">Abschlusstext</label>
     {{ rt('closing_text', _closing) }}
+    <small class="form-hint">Platzhalter in beiden Texten: <code>{anrede}</code> (z.&nbsp;B. „Sehr geehrte Frau Huber“) und <code>{name}</code> (z.&nbsp;B. „Maria Huber“) — werden je Empfänger ersetzt.</small>
   </div>
 </div>
 {% endmacro %}

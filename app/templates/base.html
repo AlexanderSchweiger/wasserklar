@@ -78,6 +78,11 @@
               </a>
             </li>
 
+            {# Weitere bereichsübergreifende Einzelpunkte der Erweiterung (gehostete
+               Version: „Dokumente“ — sichtbar nach den Rechten je Bereich, nicht
+               nach dem Verwaltungsrecht). #}
+            {% block saas_sidebar_main_extra %}{% endblock %}
+
             {# ── Aktiv-Flags je Menüeintrag ──────────────────────────────────────
                Jeder Eintrag hat genau eine Variable. Die Elterngruppe ist aktiv,
                wenn mindestens ein Kind aktiv ist. Beim Verschieben eines Eintrags
@@ -161,17 +166,19 @@
             {# Übergabe an die Steuerberatung (Erweiterung, z. B. DATEV in der gehosteten Version) #}
             {% set _nav_handover       = is_saas is defined and is_saas and request.blueprint == 'datev' %}
 
-            {# Verwaltung #}
-            {% set _nav_benutzer       = request.blueprint == 'auth' and request.endpoint != 'auth.login' %}
+            {# Verwaltung — „Benutzer & Rollen“ und „Datensicherung“ sind je eine
+               Seite mit Reitern (auth/_users_roles_tabs.html,
+               data_transfer/_data_tabs.html); der Menüpunkt bleibt auf allen
+               Reitern und Unterseiten aktiv. Die persönlichen Seiten des
+               Benutzermenüs (Passwort, 2FA) gehören nicht dazu. #}
+            {% set _saas = is_saas is defined and is_saas %}
+            {% set _nav_benutzer       = (request.endpoint or '').startswith(('auth.user', 'auth.role')) or (_saas and request.blueprint == 'user_invites') %}
             {% set _nav_einstellungen  = request.blueprint == 'settings' %}
-            {% set _nav_data_transfer  = request.blueprint == 'data_transfer' %}
-            {% set _nav_dokumente      = is_saas is defined and is_saas and request.blueprint == 'files' %}
-            {% set _nav_backups        = is_saas is defined and is_saas and request.blueprint == 'backups' %}
-            {% set _nav_support        = is_saas is defined and is_saas and request.blueprint == 'support' %}
-            {% set _nav_abonnement     = is_saas is defined and is_saas and request.blueprint == 'billing' %}
-            {% set _nav_selbsterfassung = is_saas is defined and is_saas and request.blueprint == 'self_service_admin' %}
-            {% set _nav_api_keys       = is_saas is defined and is_saas and request.blueprint == 'api_admin' %}
-            {% set _nav_invoice_layout = is_saas is defined and is_saas and request.blueprint == 'invoice_layout' %}
+            {% set _nav_data_transfer  = request.blueprint == 'data_transfer' or (_saas and request.blueprint == 'backups') %}
+            {% set _nav_abonnement     = _saas and request.blueprint == 'billing' %}
+            {% set _nav_selbsterfassung = _saas and request.blueprint == 'self_service_admin' %}
+            {% set _nav_api_keys       = _saas and request.blueprint == 'api_admin' %}
+            {% set _nav_invoice_layout = _saas and request.blueprint == 'invoice_layout' %}
 
             {# Eltern-Aktiv aus Kinder-OR ableiten #}
             {% set accounting_active   = _nav_buchungen or _nav_eingang or _nav_umbuchungen or _nav_bankkonten or _nav_kontenplan or _nav_projekte or _nav_bankimport or _nav_handover %}
@@ -179,16 +186,14 @@
             {% set auswertungen_active = _nav_jahresbericht or _nav_ust or _nav_kundenauswertung or _nav_verbrauch or _nav_plankosten %}
             {% set zaehler_active      = _nav_zaehler or _nav_ablesungen or _nav_ablesungen_import or _nav_zaehlertausch or _nav_zaehlertausch_hist or _nav_meter_tours or _nav_selbsterfassung %}
             {% set stammdaten_active   = _nav_kunden or _nav_mitglieder or _nav_objekte or _nav_import or _nav_buchungsjahre or _nav_perioden %}
-            {% set verwaltung_active   = _nav_benutzer or _nav_einstellungen or _nav_data_transfer or _nav_dokumente or _nav_backups or _nav_support or _nav_abonnement or _nav_api_keys or _nav_invoice_layout %}
+            {% set verwaltung_active   = _nav_benutzer or _nav_einstellungen or _nav_data_transfer or _nav_abonnement or _nav_api_keys or _nav_invoice_layout %}
 
             {# ── „weitere"-Untergruppen: aufgeklappt, sobald ein verstecktes
                Kind aktiv ist (sonst landet man auf einer Seite, die im Menü
                gerade nicht sichtbar ist). #}
-            {% set _nav_rollen              = request.endpoint in ('auth.roles','auth.role_new','auth.role_edit') %}
             {% set _more_invoices_active    = _nav_korrekturen or _nav_tarife or _nav_email_settings %}
             {% set _more_zaehler_active     = _nav_zaehlertausch or _nav_zaehlertausch_hist %}
             {% set _more_buchhaltung_active = _nav_kontenplan or _nav_projekte %}
-            {% set _more_verwaltung_active  = _nav_rollen or _nav_data_transfer %}
 
             {% if current_user.has_permission('stammdaten') %}
             <li class="nav-item">
@@ -701,45 +706,34 @@
                 <span class="nav-link-title">Verwaltung</span>
               </a>
               <div class="collapse {% if verwaltung_active %}show{% endif %}" id="navbar-verwaltung">
+                {# Gegliedert mit Zwischenüberschriften statt „weitere“: Rollen und
+                   Export/Import sind Reiter ihrer Hauptseite. Die Erweiterung hängt
+                   sich in die Abschnitte ein (saas_admin_setup_extra,
+                   saas_admin_data_extra) bzw. ergänzt eigene (saas_verwaltung_extra). #}
                 <ul class="nav nav-sm flex-column ps-3">
-                  <li class="nav-item">
-                    <a class="nav-link {% if _nav_benutzer and not _nav_rollen %}active{% endif %}"
-                      href="{{ url_for('auth.users') }}">
-                      <i class="fas fa-user-cog me-2"></i>Benutzer
-                    </a>
-                  </li>
+                  <li class="wk-nav-section" role="presentation">Einrichtung</li>
                   <li class="nav-item">
                     <a class="nav-link {% if _nav_einstellungen %}active{% endif %}"
                       href="{{ url_for('settings.index') }}">
                       <i class="fas fa-cog me-2"></i>Einstellungen
                     </a>
                   </li>
-                  {% block saas_verwaltung_extra %}{% endblock %}
-                  {# Rollen & Rechte + Daten-Export/Import: Admin-Selten — eingeklappt. #}
+                  {% block saas_admin_setup_extra %}{% endblock %}
                   <li class="nav-item">
-                    <a class="nav-link dropdown-toggle wk-more-toggle {% if _more_verwaltung_active %}active{% endif %}"
-                      href="#navbar-verwaltung-more" data-bs-toggle="collapse" role="button"
-                      aria-expanded="{{ 'true' if _more_verwaltung_active else 'false' }}"
-                      aria-controls="navbar-verwaltung-more">
-                      <i class="fas fa-ellipsis-h me-2"></i>weitere
+                    <a class="nav-link {% if _nav_benutzer %}active{% endif %}"
+                      href="{{ url_for('auth.users') }}">
+                      <i class="fas fa-user-cog me-2"></i>Benutzer &amp; Rollen
                     </a>
-                    <div class="collapse {% if _more_verwaltung_active %}show{% endif %}" id="navbar-verwaltung-more">
-                      <ul class="nav nav-sm flex-column">
-                        <li class="nav-item">
-                          <a class="nav-link {% if _nav_rollen %}active{% endif %}"
-                            href="{{ url_for('auth.roles') }}">
-                            <i class="fas fa-user-shield me-2"></i>Rollen &amp; Rechte
-                          </a>
-                        </li>
-                        <li class="nav-item">
-                          <a class="nav-link {% if _nav_data_transfer %}active{% endif %}"
-                            href="{{ url_for('data_transfer.index') }}">
-                            <i class="fas fa-exchange-alt me-2"></i>Daten-Export/Import
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
                   </li>
+                  <li class="wk-nav-section" role="presentation">Daten</li>
+                  <li class="nav-item">
+                    <a class="nav-link {% if _nav_data_transfer %}active{% endif %}"
+                      href="{{ url_for('data_transfer.index') }}">
+                      <i class="fas fa-archive me-2"></i>Datensicherung
+                    </a>
+                  </li>
+                  {% block saas_admin_data_extra %}{% endblock %}
+                  {% block saas_verwaltung_extra %}{% endblock %}
                 </ul>
               </div>
             </li>
@@ -783,7 +777,7 @@
               <div class="dropdown-menu dropdown-menu-end">
                 {% if current_user.is_admin %}
                 <a href="{{ url_for('auth.users') }}" class="dropdown-item">
-                  <i class="fas fa-users me-2"></i> Benutzerverwaltung
+                  <i class="fas fa-users me-2"></i> Benutzer &amp; Rollen
                 </a>
                 <div class="dropdown-divider"></div>
                 {% endif %}

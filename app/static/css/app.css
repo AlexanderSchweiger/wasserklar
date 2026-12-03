@@ -596,6 +596,21 @@ tr.overdue { background-color: #fff3cd !important; }
 .navbar-vertical .wk-more-toggle { opacity: .72; font-size: .8125rem; }
 .navbar-vertical .wk-more-toggle:hover,
 .navbar-vertical .wk-more-toggle.active { opacity: 1; }
+/* Zwischenüberschrift in einer Menügruppe (Verwaltung: Einrichtung / Daten /
+   Vertrag). Nicht klickbar, leiser als die Einträge; 55 % Weiß auf der dunklen
+   Leiste liegt bei ~5:1 Kontrast (WCAG AA auch für kleine Schrift). */
+.navbar-vertical .wk-nav-section {
+  list-style: none;
+  padding: .75rem .75rem .2rem;
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .55);
+  pointer-events: none;
+  user-select: none;
+}
+.navbar-vertical .wk-nav-section:first-child { padding-top: .35rem; }
 
 /* Top-Navbar (.wk-topbar): seit dem Responsive-Fix auf allen Breiten sichtbar
    (frueher d-none d-lg-flex). Unterhalb lg erscheint sie als zweite Zeile unter

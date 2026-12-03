@@ -1,7 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Benutzerverwaltung{% endblock %}
-{% block page_title %}<i class="fas fa-user-cog me-2"></i> Benutzerverwaltung{% endblock %}
+{% block title %}Benutzer{% endblock %}
+{% block page_title %}<i class="fas fa-user-cog me-2"></i> Benutzer &amp; Rollen{% endblock %}
 {% block content %}
+{% with users_roles_tab='users' %}{% include "auth/_users_roles_tabs.html" %}{% endwith %}
 <div class="card">
   <div class="card-header">
     <h3 class="card-title">Benutzer</h3>

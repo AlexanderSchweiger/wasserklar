@@ -32,7 +32,7 @@ ALL_PERMISSIONS = [
     (PERM_INCIDENTS, "Störungsjournal", "Störungen, Rohrbrüche, Reparaturen & Jahresbericht"),
     (PERM_SCHRIFTFUEHRUNG, "Schriftführung", "Vorstandssitzungen, Hauptversammlungen, Beschlüsse, Schriftverkehr"),
     (PERM_CIRCULARS, "Rundschreiben", "Rundschreiben & Notfall-Kommunikation, Abkochempfehlung, Abschaltungs-Infos"),
-    (PERM_VERWALTUNG, "Verwaltung", "Benutzer, Rollen, Einstellungen, Daten-Export/Import"),
+    (PERM_VERWALTUNG, "Verwaltung", "Einstellungen, Benutzer & Rollen, Datensicherung (Export/Import)"),
 ]
 
 PERMISSION_KEYS = [p[0] for p in ALL_PERMISSIONS]

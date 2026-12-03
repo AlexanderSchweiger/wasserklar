@@ -33,9 +33,10 @@
     border-bottom: 0.5pt solid {{ design.border_color }};
     padding-bottom: 3px;
   }
+  .letter-date { text-align: right; margin-top: 0.8cm; }
   h1 {
     font-size: 18pt;
-    margin: 1cm 0 0.6cm 0;
+    margin: 0.6cm 0 0.6cm 0;
     clear: both;
     color: {{ design.heading_color }};
   }
@@ -76,6 +77,8 @@
   {% if city %}{{ city }}<br>{% endif %}
   {% if customer.land is foreign_country %}{{ customer.land }}<br>{% endif %}
 </div>
+
+<div class="letter-date">{% if wg_city %}{{ wg_city }}, {% endif %}{{ letter_date_long }}</div>
 
 <h1>{{ subject }}</h1>
 

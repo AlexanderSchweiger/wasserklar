@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Rollen & Rechte{% endblock %}
-{% block page_title %}<i class="fas fa-user-shield me-2"></i> Rollen & Rechte{% endblock %}
+{% block page_title %}<i class="fas fa-user-cog me-2"></i> Benutzer &amp; Rollen{% endblock %}
 {% block content %}
+{% with users_roles_tab='roles' %}{% include "auth/_users_roles_tabs.html" %}{% endwith %}
 <div class="card">
   <div class="card-header">
     <h3 class="card-title">Rollen</h3>

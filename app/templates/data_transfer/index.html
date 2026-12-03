@@ -1,7 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Daten-Export/Import{% endblock %}
-{% block page_title %}<i class="fas fa-exchange-alt me-2"></i> Daten-Export/Import{% endblock %}
+{% block title %}Datensicherung{% endblock %}
+{% block page_title %}<i class="fas fa-archive me-2"></i> Datensicherung{% endblock %}
 {% block content %}
+{% with data_tab='transfer' %}{% include "data_transfer/_data_tabs.html" %}{% endwith %}
 <div class="row row-cards">
   <div class="col-md-6">
     <div class="card">

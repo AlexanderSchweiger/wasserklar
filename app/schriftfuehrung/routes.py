@@ -129,7 +129,7 @@ def _attach_invitation_docs(msg, meeting, customer, fmt):
     if fmt in ("pdf", "both") and HTML is not None:
         try:
             pdf = HTML(string=documents.render_invitation_html(
-                meeting, customer, meeting.agenda_items)).write_pdf()
+                meeting, customer, meeting.agenda_items, for_email=True)).write_pdf()
             msg.attach(f"{base}.pdf", "application/pdf", pdf)
             pdf_ok = True
             attached.append("pdf")
@@ -665,8 +665,9 @@ def invitation_preview(meeting_id):
     customer_id = request.args.get("customer_id", type=int)
     customer = db.session.get(Customer, customer_id) if customer_id else None
     if customer is None:
-        # Vorschau mit Platzhalter-Empfänger
-        customer = Customer(name="Mustermitglied", strasse="Musterstraße", hausnummer="1",
+        # Vorschau mit Platzhalter-Empfänger (mit Anrede, damit {anrede} sichtbar wird)
+        customer = Customer(name="Muster Maria", first_name="Maria", last_name="Muster",
+                            salutation="Frau", strasse="Musterstraße", hausnummer="1",
                             plz="0000", ort="Musterort")
 
     if fmt == "docx":

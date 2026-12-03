@@ -122,6 +122,16 @@ ENDPOINT_TO_DOC = {
     "circulars.map_select":        "rundschreiben#netzbereich",
     "circulars.send":              "rundschreiben#versand",
 
+    # Schriftführung (nur WG-Modus)
+    "schriftfuehrung.board_meetings": "schriftfuehrung#sitzungen",
+    "schriftfuehrung.assemblies":     "schriftfuehrung#sitzungen",
+    "schriftfuehrung.meeting_detail": "schriftfuehrung#tagesordnung",
+    "schriftfuehrung.send":           "schriftfuehrung#einladungen",
+    "schriftfuehrung.history":        "schriftfuehrung#versandprotokoll",
+    "schriftfuehrung.protocol":       "schriftfuehrung#protokoll",
+    "schriftfuehrung.resolutions":    "schriftfuehrung#beschluesse",
+    "schriftfuehrung.archive":        "schriftfuehrung#schriftverkehr",
+
     # Plankostenrechnung (Tarifplanung + Verbrauchshistorie)
     "cost_planning.index":               "plankostenrechnung",
     "cost_planning.goal_detail":         "plankostenrechnung#tarifpakete",
@@ -156,9 +166,15 @@ ENDPOINT_TO_DOC = {
     # Verwaltung
     "settings.index":              "einstellungen",
     "settings.share_binding":      "einstellungen#anteile",
-    "auth.users":                  "einstellungen#benutzer",
-    "auth.user_new":               "einstellungen#benutzer",
-    "auth.user_edit":              "einstellungen#benutzer",
+    "auth.users":                  "einstellungen#benutzer-rollen",
+    "auth.user_new":               "einstellungen#benutzer-rollen",
+    "auth.user_edit":              "einstellungen#benutzer-rollen",
+    "auth.roles":                  "einstellungen#benutzer-rollen",
+    "auth.role_new":               "einstellungen#benutzer-rollen",
+    "auth.role_edit":              "einstellungen#benutzer-rollen",
+    "data_transfer.index":         "einstellungen#datensicherung",
+    "data_transfer.export_form":   "einstellungen#datensicherung",
+    "data_transfer.import_form":   "einstellungen#datensicherung",
 
     # SaaS-Endpoints (existieren nur, wenn die SaaS-Blueprints registriert
     # sind — das Mapping schadet sonst nicht).
@@ -167,7 +183,7 @@ ENDPOINT_TO_DOC = {
     "support.new":                 "faq",
     "documents.index":             "dokumente",
     "documents.storage_overview":  "dokumente#speicheruebersicht",
-    "backups.index":               "abonnement#export",
+    "backups.index":               "einstellungen#datensicherung",
     "api_admin.index":             "api-rest",
     "getting_started.index":       "erste-schritte",
     "datev.index":                 "datev-export",

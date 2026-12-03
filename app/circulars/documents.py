@@ -6,6 +6,7 @@ via python-docx. Der Body ist Plaintext (mit ``{anrede}``/``{name}`` je
 Empfänger ersetzt) — identisch für Mail und Brief.
 """
 import io
+from datetime import date
 
 from flask import render_template
 
@@ -46,20 +47,37 @@ def mail_body(circular, customer):
 
 # ── PDF (WeasyPrint-HTML) ────────────────────────────────────────────────────
 
-def render_letter_html(circular, customer):
+LETTER_TEMPLATE = "circulars/pdf/letter.html"
+
+
+def render_letter_html(circular, customer, *, letter_date=None):
     """HTML eines einzelnen Rundschreiben-Briefs (für WeasyPrint), im
-    Rechnungs-Stil."""
-    return render_template(
-        "circulars/pdf/letter.html",
+    Rechnungs-Stil.
+
+    Ein Design darf eine eigene Vorlage mitbringen (``design["circular_template"]``,
+    wie ``design["template"]`` bei der Rechnung); Zusatzkontext (z. B. die
+    E-Mail-Leiste der SaaS) kommt über ``app.letter_hooks``. Der Brief geht nur
+    per Post hinaus (die Mail ist Klartext), daher ``for_email=False``."""
+    from app.letter_hooks import KIND_CIRCULAR, build_letter_context
+    from app.schriftfuehrung.documents import german_date, wg_city
+
+    design = current_design()
+    letter_date = letter_date or date.today()
+    ctx = dict(
         circular=circular, customer=customer,
         subject=circular.subject,
         body_text=render_circular_text(circular.body, customer),
-        design=current_design(),
+        design=design,
         contact_info=get_contact_info(),
         contact_info_font_size=get_contact_info_font_size(),
         invoice_sender_address=get_invoice_sender_address(),
         wg=wg_settings(),
+        letter_date=letter_date,
+        letter_date_long=german_date(letter_date),
+        wg_city=wg_city(),
     )
+    ctx.update(build_letter_context(KIND_CIRCULAR, customer, for_email=False))
+    return render_template(design.get("circular_template") or LETTER_TEMPLATE, **ctx)
 
 
 def render_merged_pdf(circular, recipients):

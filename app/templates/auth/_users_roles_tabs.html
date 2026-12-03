@@ -1,0 +1,19 @@
+{# Reiter der Seite „Benutzer & Rollen“: ein Menüpunkt, zwei Routen.
+   Aufruf: {% with users_roles_tab='users' %}{% include "auth/_users_roles_tabs.html" %}{% endwith %}
+   (bzw. 'roles'). #}
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item">
+    <a class="nav-link{{ ' active' if users_roles_tab == 'users' }}"
+       href="{{ url_for('auth.users') }}"
+       {% if users_roles_tab == 'users' %}aria-current="page"{% endif %}>
+      <i class="fas fa-user-cog me-1"></i> Benutzer
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link{{ ' active' if users_roles_tab == 'roles' }}"
+       href="{{ url_for('auth.roles') }}"
+       {% if users_roles_tab == 'roles' %}aria-current="page"{% endif %}>
+      <i class="fas fa-user-shield me-1"></i> Rollen &amp; Rechte
+    </a>
+  </li>
+</ul>

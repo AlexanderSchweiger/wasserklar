@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="de">
+{#- Neutrale Einladungs-Vorlage (alle Designs ohne eigene ``invitation_template``).
+    Kontext aus app.schriftfuehrung.documents.render_invitation_html:
+    intro_html/closing_html (Platzhalter ersetzt), address_lines, letter_date. -#}
 <head>
 <meta charset="utf-8">
 <style>
@@ -19,10 +22,15 @@
   }
   .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
   .head .logo img { max-height: 60px; max-width: 220px; }
+  .head .bw-name { font-size: 15pt; font-weight: bold; line-height: 1.1; color: {{ design.heading_color | default("#102a44") }}; }
+  .head .bw-sub { font-size: 8pt; letter-spacing: 0.15em; text-transform: uppercase; margin-top: 3px;
+                  color: {{ design.muted_color | default("#666") }}; }
   .contact { font-size: 9pt; color: {{ design.muted_color | default("#666") }}; text-align: right; }
   .rule { height: 3px; background: {{ design.accent_color | default("#2f6a93") }}; margin: 10mm 0 8mm; }
   .sender { font-size: 8pt; color: {{ design.muted_color | default("#888") }}; margin-bottom: 2mm; }
-  .recipient { margin-bottom: 20mm; }
+  .recipient { margin-bottom: 8mm; }
+  .recipient .r-name { font-weight: bold; }
+  .letter-date { text-align: right; margin-bottom: 4mm; }
   h1 { font-size: 16pt; color: {{ design.heading_color | default("#102a44") }}; margin: 0 0 2mm; }
   .meta { color: {{ design.muted_color | default("#555") }}; margin-bottom: 6mm; }
   .meta strong { color: {{ design.text_color | default("#2d3748") }}; }
@@ -30,23 +38,32 @@
                    border-bottom: 1px solid {{ design.border_color | default("#e2e8f0") }};
                    padding-bottom: 2mm; margin: 6mm 0 3mm; }
   ol.agenda { margin: 0; padding-left: 6mm; }
-  ol.agenda li { margin-bottom: 2.5mm; }
+  ol.agenda li { margin-bottom: 1.5mm; }
   ol.agenda .desc { font-size: 9.5pt; color: {{ design.muted_color | default("#666") }}; }
   .text-block { margin: 4mm 0; }
+  .text-block p { margin: 0 0 2mm; }
+  /* Abschlusstext (Gruss + Unterschrift) nie zerteilt auf zwei Seiten. */
+  .text-block.closing { break-inside: avoid; }
 </style>
 </head>
 <body>
   <div class="head">
-    <div class="logo">{% if wg.logo %}<img src="{{ wg.logo }}" alt="">{% else %}<strong>{{ wg.name }}</strong>{% endif %}</div>
+    <div class="logo">
+      {%- if wg.logo %}<img src="{{ wg.logo }}" alt="">
+      {%- elif wg.logo_text %}<div class="bw-name">{{ wg.logo_text }}</div>{% if wg.logo_subtitle %}<div class="bw-sub">{{ wg.logo_subtitle }}</div>{% endif %}
+      {%- else %}<strong>{{ wg.name }}</strong>{% endif -%}
+    </div>
     <div class="contact" style="font-size: {{ contact_info_font_size or 9 }}pt">{{ contact_info | safe }}</div>
   </div>
   <div class="rule"></div>
 
   <div class="recipient">
     {% if sender_address %}<div class="sender">{{ sender_address }}</div>{% endif %}
-    {{ customer.letter_name }}<br>
-    {% if customer.address_display() %}{{ customer.address_display() }}{% endif %}
+    <span class="r-name">{{ customer.letter_name }}</span><br>
+    {% for line in address_lines %}{{ line }}<br>{% endfor %}
   </div>
+
+  <div class="letter-date">{% if wg_city %}{{ wg_city }}, {% endif %}{{ letter_date_long }}</div>
 
   <h1>{{ meeting.invitation_heading or ('Einladung zur ' ~ sf_meeting_type_labels[meeting.meeting_type]) }}</h1>
   <div class="meta">
@@ -54,7 +71,7 @@
     {% if meeting.location %}<strong>Ort:</strong> {{ meeting.location }}{% endif %}
   </div>
 
-  {% if meeting.intro_text %}<div class="text-block">{{ meeting.intro_text | safe }}</div>{% endif %}
+  {% if intro_html %}<div class="text-block">{{ intro_html | safe }}</div>{% endif %}
 
   <div class="section-title">Tagesordnung</div>
   {% if agenda_items %}
@@ -67,6 +84,6 @@
   <p class="meta">Die Tagesordnung wird gesondert bekannt gegeben.</p>
   {% endif %}
 
-  {% if meeting.closing_text %}<div class="text-block">{{ meeting.closing_text | safe }}</div>{% endif %}
+  {% if closing_html %}<div class="text-block closing">{{ closing_html | safe }}</div>{% endif %}
 </body>
 </html>
