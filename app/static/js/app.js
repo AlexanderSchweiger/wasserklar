@@ -375,6 +375,19 @@
   document.addEventListener('htmx:afterSettle', modalStateReset);
   document.addEventListener('htmx:historyRestore', modalStateReset);
 
+  // Vor dem History-Snapshot: den Lade-Spinner aus dem Bild nehmen. htmx
+  // speichert die alte Seite, WAEHREND die Navigation noch laeuft (vor dem
+  // Swap und vor htmx:afterRequest) — bei jeder Navigation ueber 300 ms steht
+  // .active also im Schnappschuss. Beim Zurueck/Vorwaerts kam das Vollbild-
+  // Overlay damit wieder und blieb stehen, sobald der Reset im historyRestore
+  // nicht mehr griff. Nur die Klasse: Counter und Timer laufen normal weiter,
+  // htmx:afterRequest bzw. der Body-Swap raeumen sie gleich danach ab.
+  // Eigener Listener, damit ein Fehler beim TomSelect-Abbau ihn nicht aufhaelt.
+  document.addEventListener('htmx:beforeHistorySave', function () {
+    var el = document.getElementById('global-spinner');
+    if (el) el.classList.remove('active');
+  });
+
   // Vor dem History-Snapshot: TomSelects abbauen, damit kein gerendertes
   // Widget-DOM in den Cache wandert (sonst Doppel-Init beim Zurueck/Vorwaerts).
   document.addEventListener('htmx:beforeHistorySave', function () {
@@ -391,7 +404,14 @@
   });
 
   // Spinner fuer HTMX-Requests (inkl. geboosteten Navigationen).
-  document.addEventListener('htmx:beforeRequest', spinnerStart);
+  // Ein abgebrochener Request (ein frueherer Listener hat htmx:beforeRequest
+  // per preventDefault gestoppt, z.B. „Ungespeicherte Aenderungen — Seite
+  // trotzdem verlassen?“ → Abbrechen) bekommt nie ein htmx:afterRequest:
+  // gezaehlt wuerde er den Spinner fuer immer stehen lassen.
+  document.addEventListener('htmx:beforeRequest', function (e) {
+    if (e.defaultPrevented) return;
+    spinnerStart();
+  });
   document.addEventListener('htmx:afterRequest',  spinnerEnd);
 
   // fetch()-Monkey-Patch (fuer E-Mail-Versand, Test-Mail etc.)

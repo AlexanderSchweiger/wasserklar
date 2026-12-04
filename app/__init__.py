@@ -149,11 +149,17 @@ def create_app(config_name=None):
     # sonst verschwindet das Sidebar-Menu. Daher "HX-Request" entfernen,
     # wenn "HX-Boosted" gesetzt ist — existierende Route-Checks sehen dann
     # einen normalen GET und rendern das volle Template.
+    # Dasselbe gilt fuer "HX-History-Restore-Request": Fehlt eine Seite beim
+    # Zurueck/Vorwaerts im History-Cache, laedt htmx sie per XHR nach (mit
+    # "HX-Request", aber ohne "HX-Boosted") und ersetzt damit den ganzen
+    # <body>. Ohne diese Ausnahme kam bei Listen nur das Tabellen-Fragment
+    # zurueck — die Seite stand ohne Seitenleiste da.
     from flask import request as _request
 
     @app.before_request
     def _strip_hx_request_on_boost():
-        if _request.headers.get("HX-Boosted"):
+        if (_request.headers.get("HX-Boosted")
+                or _request.headers.get("HX-History-Restore-Request")):
             _request.environ.pop("HTTP_HX_REQUEST", None)
 
     # Jinja2-Filter für deutsche Zahlenformatierung

@@ -1,5 +1,8 @@
 """HTTP-Tests: Authentifizierung, Login-Schutz, Admin-Only-Routes."""
+from urllib.parse import parse_qs, urlsplit
+
 import pytest
+from lxml import html
 
 from app.extensions import db
 from app.models import User
@@ -97,6 +100,34 @@ class TestLoginPage:
         r = client.get("/", follow_redirects=False)
         assert r.status_code == 302
         assert "/auth/login" in r.headers["Location"]
+
+    def test_login_form_posts_to_login_route(self, client):
+        """Das Formular schickt an /auth/login, nie an die aktuelle Adresse.
+
+        Nach Abmelden + „Zurueck“ laedt htmx die Login-Seite unter der alten
+        Adresse nach (z. B. /customers/, die Adresse bleibt stehen). Ohne festes
+        action ging die Anmeldung dorthin: 405, der Knopf blieb gesperrt.
+        """
+        parts = urlsplit(_login_form_action(client.get("/auth/login")))
+        assert parts.path == "/auth/login"
+        assert parts.query == ""
+
+    def test_login_form_keeps_next(self, client, admin_user):
+        # So kommt die Login-Seite beim Zurueck an: login_required leitet mit next um.
+        action = _login_form_action(client.get("/customers/", follow_redirects=True))
+        parts = urlsplit(action)
+        assert parts.path == "/auth/login"
+        assert parse_qs(parts.query) == {"next": ["/customers/"]}
+        r = client.post(action, data={"username": "admin", "password": "secret"})
+        assert r.status_code == 302
+        assert urlsplit(r.headers["Location"]).path == "/customers/"
+
+
+def _login_form_action(resp):
+    doc = html.fromstring(resp.get_data(as_text=True))
+    actions = doc.xpath("//form[.//input[@name='password']]/@action")
+    assert len(actions) == 1, actions
+    return actions[0]
 
 
 class TestAdminRoutes:

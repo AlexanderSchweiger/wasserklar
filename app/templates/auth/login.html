@@ -26,7 +26,11 @@
           {% endfor %}
         {% endwith %}
 
-        <form method="post" autocomplete="off">
+        {# Festes Ziel statt der aktuellen Adresse: Nach Abmelden + „Zurueck“ laedt
+           htmx die Login-Seite unter der alten Adresse nach (z. B. /customers/,
+           die Adresse bleibt stehen). Ohne action ging die Anmeldung dorthin
+           (405) und der Knopf blieb gesperrt. "next" bleibt erhalten. #}
+        <form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}" autocomplete="off">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="mb-3">
             <label class="form-label">E-Mail oder Benutzername</label>
@@ -61,6 +65,12 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0/dist/js/tabler.min.js"></script>
 <script>
+  // Zurueck-Speicher von htmx leeren: er haelt die zuletzt besuchten Seiten
+  // samt Namen, Adressen und IBANs im localStorage des Browsers, und nach dem
+  // Abmelden zeigte „Zurueck“ sie ohne Anfrage an den Server wieder an.
+  // Muss im <body> stehen: beim Abmelden tauscht hx-boost nur den Body ein,
+  // und htmx speichert die verlassene Seite unmittelbar davor noch einmal.
+  try { localStorage.removeItem('htmx-history-cache'); } catch (e) { /* gesperrt */ }
   document.querySelector('form').addEventListener('submit', function () {
     var btn = this.querySelector('button[type="submit"]');
     if (btn) { btn.classList.add('btn-loading'); btn.disabled = true; }
