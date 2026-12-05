@@ -2,13 +2,13 @@
 
 ## Unterstützte Versionen
 
-Diese Open-Source-Version ist eine **Wartungslinie**: Version **1.52.x** bekommt keine neuen
-Funktionen mehr, aber Sicherheitsupdates, Fehlerbehebungen und Anpassungen an neue Python- und
-Abhängigkeitsversionen — **mindestens bis 31.12.2028**.
+Die aktuelle Version **1.52.x** ist die stabile Version dieser Open-Source-Software. Sie bekommt
+laufend Sicherheitsupdates, Fehlerbehebungen und Anpassungen an neue Python- und
+Bibliotheksversionen.
 
 | Version | Unterstützt |
 |---------|-------------|
-| 1.52.x  | ja, Sicherheitsupdates bis mind. 31.12.2028 |
+| 1.52.x  | ja |
 | < 1.52  | nein — bitte auf die neueste 1.52.x aktualisieren |
 
 Updates erscheinen als Releases `v1.52.1`, `v1.52.2` usw. Sie ändern das Datenbankschema

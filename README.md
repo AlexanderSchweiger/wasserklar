@@ -4,16 +4,19 @@ Flask + HTMX Verwaltungssystem für Wassergenossenschaften und Wasserversorger i
 (Länderprofil je Mandant: Steuersätze, Karten, Adressdienst, Wassercent, TrinkwV/TWV).
 Design: **Tabler 1.0.0** (Bootstrap 5 + Font Awesome)
 
-> **Lieber nichts selbst betreiben?** Dieselbe Software gibt es fertig gehostet als Programm &
+> **Lieber nichts selbst betreiben?** Die Software gibt es auch fertig gehostet als Programm &
 > Web-App für Wassergenossenschaften auf **[quellstube.at](https://quellstube.at)** — DSGVO-Hosting
 > in der EU, tägliche Backups, 30 Tage gratis testen.
 
-> **Wartungsversion 1.52.x** — Diese Open-Source-Version wird nicht mehr um neue Funktionen
-> erweitert. Sie bekommt **Sicherheitsupdates, Fehlerbehebungen und Anpassungen an neue Python-
-> und Abhängigkeitsversionen bis mindestens 31.12.2028** (Releases `v1.52.1`, `v1.52.2` …, ohne
-> Änderung am Datenbankschema). Neue Funktionen entstehen in der gehosteten Version. Sicherheits-
-> lücken bitte wie in [SECURITY.md](SECURITY.md) beschrieben melden. Getestet wird gegen SQLite
-> und PostgreSQL; MariaDB/MySQL funktioniert weiterhin, wird aber nicht mehr automatisch getestet.
+> **Stabile Version 1.52** — Die Open-Source-Version hat alles, was eine Wassergenossenschaft im
+> Alltag braucht: Stammdaten, Zähler und Ablesungen, Tarife und Rechnungslauf, E-Rechnung,
+> SEPA-Lastschrift, Mahnwesen, Buchhaltung mit Belegablage, Leitungsnetz und Schriftführung. Sie
+> ist bewusst stabil gehalten und wird laufend gepflegt: **Sicherheitsupdates, Fehlerbehebungen
+> und Anpassungen an neue Python- und Bibliotheksversionen** erscheinen als Releases `v1.52.1`,
+> `v1.52.2` … Ein Update tauscht nur den Programmcode, die Datenbank bleibt, wie sie ist.
+> Zusatzfunktionen für Betriebe mit besonderen Anforderungen entstehen in der gehosteten Version.
+> Läuft auf SQLite, PostgreSQL und MariaDB/MySQL. Sicherheitslücken bitte wie in
+> [SECURITY.md](SECURITY.md) beschrieben melden.
 >
 > **Daten aus quellstube übernehmen:** In der gehosteten Version unter *Verwaltung →
 > Datensicherung → Export für die Open-Source-Version* eine ZIP-Datei erstellen und hier einlesen:
