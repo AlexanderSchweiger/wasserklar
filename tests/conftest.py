@@ -1,5 +1,6 @@
 import pytest
 from flask import g
+from sqlalchemy import text
 from app import create_app
 from app.extensions import db as _db
 
@@ -17,11 +18,29 @@ def app(tmp_path_factory):
     (tenant / "pdfs").mkdir()
     ctx = _app.app_context()
     ctx.push()
+    if _is_postgres():
+        # TEST_DATABASE_URL (CI-Matrix): eine Wegwerf-Datenbank, Reste eines
+        # abgebrochenen Laufs vorher wegräumen. drop_all/DELETE in Tabellenreihenfolge
+        # gehen hier nicht: invoice_items <-> dunning_notices ist ein FK-Zyklus.
+        _reset_public_schema()
     _db.create_all()
     yield _app
     _db.session.remove()
-    _db.drop_all()
+    if _is_postgres():
+        _reset_public_schema()
+    else:
+        _db.drop_all()
     ctx.pop()
+
+
+def _is_postgres():
+    return _db.engine.dialect.name == "postgresql"
+
+
+def _reset_public_schema():
+    with _db.engine.begin() as conn:
+        conn.execute(text("DROP SCHEMA public CASCADE"))
+        conn.execute(text("CREATE SCHEMA public"))
 
 
 @pytest.fixture(scope="function", autouse=True)
@@ -39,8 +58,12 @@ def clean_db(app):
     """
     yield
     _db.session.rollback()
-    for table in reversed(_db.metadata.sorted_tables):
-        _db.session.execute(table.delete())
+    if _is_postgres():
+        names = ", ".join(t.name for t in _db.metadata.sorted_tables)
+        _db.session.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+    else:
+        for table in reversed(_db.metadata.sorted_tables):
+            _db.session.execute(table.delete())
     _db.session.commit()
     _db.session.remove()
     # Flask-Login cached den eingeloggten User in flask.g. Da der App-Context

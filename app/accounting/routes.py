@@ -3819,6 +3819,12 @@ def transfer_delete(transfer_id):
     if handover is not None:
         flash(handover_svc.transfer_lock_message(handover), "danger")
         return redirect(target)
+    # Nur noch Positionen zurückgezogener Übergaben verweisen hier her (eine aktive
+    # sperrt oben). Der Kopf der Übergabe behält Zähler und Prüfsumme; ohne das
+    # Entfernen scheitert das Löschen unter Postgres/MariaDB am Fremdschlüssel.
+    from app.models import AccountingHandoverItem
+    AccountingHandoverItem.query.filter_by(transfer_id=t.id).delete(
+        synchronize_session=False)
     db.session.delete(t)
     db.session.commit()
     flash("Umbuchung gelöscht.", "success")

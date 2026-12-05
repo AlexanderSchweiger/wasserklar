@@ -242,7 +242,7 @@ class TestWaterLevyVisibility:
         from app.invoices.charges import build_tariff
         _set_country("DE")
         apply_country_defaults("DE", previous_code="AT")
-        build_tariff(name="T", valid_from=date(2026, 1, 1), water_price="1.85",
+        build_tariff(name="T", valid_from=2026, water_price="1.85",
                      water_levy="0.10")
         db.session.commit()
         _set_country("AT")

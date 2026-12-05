@@ -143,13 +143,28 @@ class TestRetention:
         with pytest.raises(svc.DocumentError, match="dauerhaft"):
             svc.delete_expired(protocol)
 
+def _photo_parents():
+    """Anlage und Störung mit id 1 für Foto-Zeilen (Postgres prüft den FK)."""
+    from app.models import Incident, NetworkFeature, NetworkPlan
+    plan = NetworkPlan(name="Plan")
+    db.session.add(plan)
+    db.session.flush()
+    feature = NetworkFeature(plan_id=plan.id, geometry_kind="point", feature_type="hydrant",
+                             geometry='{"type": "Point", "coordinates": [14.0, 48.0]}')
+    incident = Incident(title="Rohrbruch", detected_at=date(2023, 1, 1))
+    db.session.add_all([feature, incident])
+    db.session.flush()
+    return feature, incident
+
+
 
 class TestUsage:
     def test_counts_register_and_photos(self, app, tenant, invoice):
         generated(invoice)
-        db.session.add(FeaturePhoto(feature_id=1, filename="a.jpg", size_bytes=1000))
-        db.session.add(IncidentPhoto(incident_id=1, filename="b.jpg", size_bytes=500))
-        db.session.add(IncidentPhoto(incident_id=1, filename="c.jpg", size_bytes=None))   # Bestand
+        feature, incident = _photo_parents()
+        db.session.add(FeaturePhoto(feature_id=feature.id, filename="a.jpg", size_bytes=1000))
+        db.session.add(IncidentPhoto(incident_id=incident.id, filename="b.jpg", size_bytes=500))
+        db.session.add(IncidentPhoto(incident_id=incident.id, filename="c.jpg", size_bytes=None))   # Bestand
         db.session.commit()
         doc_bytes = Document.query.one().size_bytes
         by_area = usage.usage_by_area()

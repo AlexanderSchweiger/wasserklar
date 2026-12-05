@@ -94,11 +94,16 @@ def _current_alembic_revision() -> str | None:
     db.session.execute statt db.engine.connect: im SaaS-Kontext setzt der
     Pool-Checkout-Event search_path auf public zurueck; die Session-Verbindung
     hat dagegen bereits den Tenant-search_path via after_begin-Listener.
+
+    Die Abfrage laeuft in einem Savepoint: fehlt die Tabelle (Postgres-DB aus
+    ``create_all``, z. B. in Tests), bricht sonst die ganze Transaktion ab und jeder
+    folgende Befehl des Imports scheitert mit ``InFailedSqlTransaction``.
     """
     try:
-        row = db.session.execute(
-            text("SELECT version_num FROM alembic_version LIMIT 1")
-        ).first()
+        with db.session.begin_nested():
+            row = db.session.execute(
+                text("SELECT version_num FROM alembic_version LIMIT 1")
+            ).first()
         return row[0] if row else None
     except Exception:
         return None
@@ -934,7 +939,19 @@ def _truncate_models(models: list):
     Postgres: TRUNCATE ... CASCADE haette Side-Effects auf nicht-gewaehlte
     Tabellen — daher bewusst ohne CASCADE per DELETE. Dadurch FK-Violations
     bei orphaned dependents → klare Error-Message statt heimlichem Datenverlust.
+
+    Vorher werden die zurueckgestellten FKs (``DEFERRED_FK_UPDATES``) genullt: sie
+    zeigen gegen die Einfuegereihenfolge (``invoice_items.dunning_notice_id`` →
+    spaeter eingefuegte Mahnung, Self-FKs). Ohne das scheiterte der Vollersatz in
+    eine Postgres-DB mit Mahngebuehr-Positionen am FK auf ``dunning_notices``.
     """
+    selected = set(models)
+    for model, columns in DEFERRED_FK_UPDATES.items():
+        if model not in selected or model.__tablename__ in EXCLUDED_TABLES:
+            continue
+        for col in columns:
+            db.session.execute(text(f"UPDATE {model.__tablename__} SET {col} = NULL "
+                                    f"WHERE {col} IS NOT NULL"))
     for model in reversed(models):
         tname = model.__tablename__
         if tname in EXCLUDED_TABLES:

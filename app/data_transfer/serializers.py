@@ -5,11 +5,11 @@ Number), Daten als ISO-8601, Datetime als UTC-ISO. Das ueberlebt den
 Roundtrip ueber alle drei Dialekte (SQLite/MariaDB/Postgres) ohne Drift.
 """
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from decimal import Decimal
 
 from sqlalchemy.types import (
-    Boolean, Date, DateTime, Integer, Numeric, String, Text,
+    Boolean, Date, DateTime, Integer, Numeric, String, Text, Time,
 )
 
 from app.data_transfer.registry import is_excluded_setting
@@ -26,7 +26,7 @@ def encode_value(value):
         if value.tzinfo is None:
             return value.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
         return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
-    if isinstance(value, date):
+    if isinstance(value, (date, time)):
         return value.isoformat()
     return value  # int, str, bool, float
 
@@ -51,6 +51,10 @@ def decode_value(column, raw):
         return dt
     if isinstance(col_type, Date):
         return date.fromisoformat(str(raw))
+    if isinstance(col_type, Time):
+        # SQLite nimmt nur time-Objekte an (Postgres/MariaDB auch Strings) — ohne
+        # diese Umwandlung brach jeder Import mit Sitzungszeiten auf SQLite ab.
+        return time.fromisoformat(str(raw))
     if isinstance(col_type, Boolean):
         if isinstance(raw, bool):
             return raw

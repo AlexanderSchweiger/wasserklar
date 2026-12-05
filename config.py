@@ -171,10 +171,15 @@ class DevelopmentConfig(Config):
 
 
 class TestingConfig(Config):
-    """Für automatisierte Unit-Tests: SQLite in-memory, kein CSRF."""
+    """Für automatisierte Unit-Tests: SQLite in-memory, kein CSRF.
+
+    ``TEST_DATABASE_URL`` lässt die Suite gegen eine leere Postgres-Datenbank laufen
+    (CI der Wartungslinie prüft beide Dialekte). Nie eine Datenbank mit Daten angeben:
+    die Suite legt das Schema an und leert nach jedem Test alle Tabellen.
+    """
     DEBUG = False
     TESTING = True
-    SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    SQLALCHEMY_DATABASE_URI = os.environ.get("TEST_DATABASE_URL", "sqlite:///:memory:")
     WTF_CSRF_ENABLED = False
     DOCUMENT_MIN_FREE_DISK_MB = 0      # Tests laufen auf beliebigen Platten
     SECRET_KEY = "test-secret-key"

@@ -8,6 +8,19 @@ Design: **Tabler 1.0.0** (Bootstrap 5 + Font Awesome)
 > Web-App für Wassergenossenschaften auf **[quellstube.at](https://quellstube.at)** — DSGVO-Hosting
 > in der EU, tägliche Backups, 30 Tage gratis testen.
 
+> **Wartungsversion 1.52.x** — Diese Open-Source-Version wird nicht mehr um neue Funktionen
+> erweitert. Sie bekommt **Sicherheitsupdates, Fehlerbehebungen und Anpassungen an neue Python-
+> und Abhängigkeitsversionen bis mindestens 31.12.2028** (Releases `v1.52.1`, `v1.52.2` …, ohne
+> Änderung am Datenbankschema). Neue Funktionen entstehen in der gehosteten Version. Sicherheits-
+> lücken bitte wie in [SECURITY.md](SECURITY.md) beschrieben melden. Getestet wird gegen SQLite
+> und PostgreSQL; MariaDB/MySQL funktioniert weiterhin, wird aber nicht mehr automatisch getestet.
+>
+> **Daten aus quellstube übernehmen:** In der gehosteten Version unter *Verwaltung →
+> Datensicherung → Export für die Open-Source-Version* eine ZIP-Datei erstellen und hier einlesen:
+> `flask --app run init-db`, dann `flask --app run import-data --in export.zip --mode replace`
+> (oder in der Oberfläche unter *Verwaltung → Datensicherung → Import*). Was dabei wegfällt
+> (Funktionen, die es nur in der gehosteten Version gibt), steht in der Datei `HINWEISE.txt`.
+
 **Funktionen:**
 
 - **Stammdaten & Abrechnung** — Kunden-/Objektverwaltung, Zähler & Ablesungen (Haupt-/Subzähler, Zählertausch, CSV/Excel-Import, geschätzte Stände), Abrechnungsperioden, Tarife aus frei kombinierbaren Positionen (Grund-/Zusatzgebühr, Wassercent, eigene Gebührenarten, USt je Position, individuelle Gebühren pro Kontakt/Objekt), Einzel- & Massen-Rechnungslauf (PDF, E-Mail), Mahnwesen, geführter Eigentümerwechsel mit unterjähriger Schlussrechnung

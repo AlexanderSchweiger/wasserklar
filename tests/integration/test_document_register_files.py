@@ -15,6 +15,20 @@ from app.models import (
     Customer, Document, DunningNotice, FeaturePhoto, Invoice, Meeting, MeetingProtocol, SchriftverkehrDocument,
 )
 
+def _photo_parents():
+    """Anlage und Störung mit id 1 für Foto-Zeilen (Postgres prüft den FK)."""
+    from app.models import Incident, NetworkFeature, NetworkPlan
+    plan = NetworkPlan(name="Plan")
+    db.session.add(plan)
+    db.session.flush()
+    feature = NetworkFeature(plan_id=plan.id, geometry_kind="point", feature_type="hydrant",
+                             geometry='{"type": "Point", "coordinates": [14.0, 48.0]}')
+    incident = Incident(title="Rohrbruch", detected_at=date(2023, 1, 1))
+    db.session.add_all([feature, incident])
+    db.session.flush()
+    return feature, incident
+
+
 
 @pytest.fixture
 def tenant(app, tmp_path, monkeypatch):
@@ -55,7 +69,8 @@ def legacy(app, tenant):
                                                b"%PDF-protokoll"))
     letter = SchriftverkehrDocument(year=2023, title="Bescheid", doc_type="incoming",
                                     file_path=_file(tenant, "schriftverkehr/2023/Bescheid.pdf", b"%PDF-brief"))
-    photo = FeaturePhoto(feature_id=1, filename="abc.jpg")
+    feature, _incident = _photo_parents()
+    photo = FeaturePhoto(feature_id=feature.id, filename="abc.jpg")
     _file(tenant, "network/abc.jpg", b"\xff\xd8\xff" + b"0" * 97)
     db.session.add_all([protocol, letter, photo])
     db.session.commit()
