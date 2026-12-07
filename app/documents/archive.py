@@ -18,7 +18,7 @@ import re
 import zipfile
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import selectinload
@@ -33,6 +33,7 @@ from app.models import AppSetting, Booking, BookingGroup, Document, DocumentLink
 CHUNK = 1024 * 1024
 _ALREADY_COMPRESSED = {"pdf", "jpg", "png", "webp"}
 _SAFE = re.compile(r"[^A-Za-z0-9._-]+")
+_DOTS = re.compile(r"\.{2,}")
 
 
 # ---------------------------------------------------------------------------
@@ -110,7 +111,10 @@ def _stored_extension(doc):
 
 def archive_name(doc):
     """Dateiname im Archiv: ``<Beleg-Nr.>_<Name>.<Endung>`` — die Nummer ist eindeutig und steht im Index."""
-    safe = _SAFE.sub("_", Path(doc.original_name or "").stem).strip("._-")[:60] or "beleg"
+    # Backslash wie "/" behandeln und PurePosixPath nehmen: sonst schneidet Windows Pfadanteile mit "\\"
+    # ab, Linux aber nicht — derselbe Name ergaebe je Server einen anderen Archivnamen (mit "..").
+    stem = PurePosixPath((doc.original_name or "").replace("\\", "/")).stem
+    safe = _DOTS.sub("_", _SAFE.sub("_", stem)).strip("._-")[:60] or "beleg"
     return f"{doc.id:06d}_{safe}.{_stored_extension(doc)}"
 
 
