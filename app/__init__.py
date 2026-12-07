@@ -297,6 +297,9 @@ def create_app(config_name=None):
     app.jinja_env.globals["tax_rate_display"] = _tax_rate_display
     from app.tax_service import tax_rates as _tax_rate_options
     app.jinja_env.globals["tax_rate_options"] = _tax_rate_options
+    # Gepflegte Wasser-USt des Mandanten (sonst Länder-Default AT 10 / DE 7).
+    from app.tax_service import water_tax_rate as _water_tax_rate
+    app.jinja_env.globals["water_tax_rate"] = _water_tax_rate
 
     # Individuelle Gebuehren (Kunde/Objekt): Formularzeilen + Anzeige.
     from app.invoices.charges import (minimum_override_rows as _minimum_rows,
