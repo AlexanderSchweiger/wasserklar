@@ -646,11 +646,6 @@ def year_movements(ra_id, year):
     return income, expense, year_total
 
 
-def year_booking_total(ra_id, year):
-    """Reine Buchungssumme (ohne Umbuchungen) eines Bankkontos im Jahr."""
-    return _sum_bookings(ra_id, extract("year", Booking.date) == year)
-
-
 # ---------------------------------------------------------------------------
 # Jahres-Auswertung (Einnahmen/Ausgaben nach Konto, Projektübersicht)
 # ---------------------------------------------------------------------------
@@ -995,11 +990,91 @@ def ust_totals(year, quartal, month=0):
 # Jahresabschluss
 # ---------------------------------------------------------------------------
 
+def fiscal_year_close_blocker(fy, today=None):
+    """Grund (deutsch), warum ``fy`` jetzt nicht abgeschlossen werden kann, sonst ``None``.
+
+    * Ein laufendes Jahr sperrt nicht — sonst wären die restlichen Tage gesperrt.
+    * Ältere Jahre zuerst: der Endstand je Geldkonto (``RealAccountYearBalance``) baut auf dem
+      Endstand des Vorjahres auf. Wird ein jüngeres Jahr abgeschlossen, solange ein älteres offen
+      ist, rechnet der Snapshot mit dem Vorjahr von heute — jede spätere Änderung dort macht ihn
+      falsch, und der Anfangsstand des Folgejahres erbt den Fehler.
+    """
+    if fy.closed:
+        return f"Das Buchungsjahr {fy.year} ist bereits abgeschlossen."
+    today = today or date.today()
+    if fy.end_date >= today:
+        return (f"Das Buchungsjahr {fy.year} läuft noch bis {fy.end_date:%d.%m.%Y}. "
+                f"Abschließen geht erst danach.")
+    older_open = (FiscalYear.query
+                  .filter(FiscalYear.year < fy.year, FiscalYear.closed == False)  # noqa: E712
+                  .order_by(FiscalYear.year)
+                  .first())
+    if older_open is not None:
+        return (f"Zuerst das Buchungsjahr {older_open.year} abschließen. Die Kontostände "
+                f"bauen auf dem Vorjahr auf.")
+    return None
+
+
+def fiscal_year_reopen_blocker(fy):
+    """Grund (deutsch), warum ``fy`` jetzt nicht wieder geöffnet werden kann, sonst ``None``.
+
+    Spiegel von :func:`fiscal_year_close_blocker`: solange ein jüngeres Jahr abgeschlossen ist,
+    bliebe dessen gespeicherter Endstand bei jeder Änderung im wieder geöffneten Jahr falsch.
+    """
+    if not fy.closed:
+        return f"Das Buchungsjahr {fy.year} ist nicht abgeschlossen."
+    newer_closed = (FiscalYear.query
+                    .filter(FiscalYear.year > fy.year, FiscalYear.closed == True)  # noqa: E712
+                    .order_by(FiscalYear.year.desc())
+                    .first())
+    if newer_closed is not None:
+        return (f"Zuerst das Buchungsjahr {newer_closed.year} wieder öffnen. Sein Endstand "
+                f"baut auf {fy.year} auf.")
+    return None
+
+
+def fiscal_year_open_bookings(fy):
+    """Offene Buchungen im Zeitraum des Buchungsjahrs — der Abschluss verbucht sie."""
+    return Booking.query.filter(Booking.status == Booking.STATUS_OFFEN,
+                                Booking.date >= fy.start_date,
+                                Booking.date <= fy.end_date)
+
+
+def close_fiscal_year(fy, user_id, now=None):
+    """Schließt ``fy`` ab: verbucht die offenen Buchungen des Jahres, speichert den Endstand
+    je Geldkonto und sperrt das Jahr. Liefert die Zahl der verbuchten Buchungen.
+
+    Prüft :func:`fiscal_year_close_blocker` **nicht** — das macht der Aufrufer vorher (Route
+    mit Meldung). Committet **nicht**: alles oder nichts in der Transaktion des Aufrufers.
+    """
+    from datetime import datetime
+
+    posted = fiscal_year_open_bookings(fy).update({"status": Booking.STATUS_VERBUCHT},
+                                                  synchronize_session=False)
+    for ra in RealAccount.query.order_by(RealAccount.name).all():
+        dec31 = year_end_balance(ra, fy.year)
+        existing = RealAccountYearBalance.query.filter_by(
+            real_account_id=ra.id, year=fy.year).first()
+        if existing:
+            existing.closing_balance = dec31
+        else:
+            db.session.add(RealAccountYearBalance(
+                real_account_id=ra.id, year=fy.year, closing_balance=dec31))
+    fy.closed = True
+    fy.closed_at = now or datetime.utcnow()
+    fy.closed_by_id = user_id
+    return posted
+
+
 def fiscal_year_close_summary(year):
-    """Vorschau-Summen für den Jahresabschluss (alle aktiven Bankkonten).
+    """Kontenentwicklung je Geldkonto — **eine** Quelle für Abschluss-Bestätigung,
+    Jahresbericht (Seite) und Excel-Jahresbericht.
 
     Liefert eine Liste mit Eintrag pro Konto: ``ra``, ``jan1``, ``einnahmen``,
-    ``ausgaben`` (negativ), ``transfers_netto``, ``dec31``.
+    ``ausgaben`` (negativ), ``transfers_netto``, ``dec31``. Je Zeile gilt
+    ``jan1 + einnahmen + ausgaben + transfers_netto == dec31`` — eine Spalte
+    „Bewegung“ nur aus Buchungen ginge nicht auf, sobald zwischen eigenen Konten
+    umgebucht wurde (Bareinzahlung Kassa → Bank).
     Storno-Gegenbuchungen zählen auf der Seite ihres Originals.
     """
     real_accs = RealAccount.query.order_by(RealAccount.name).all()

@@ -5,12 +5,15 @@
 <div class="card">
   <div class="card-header">
     <h3 class="card-title">Buchungsjahre verwalten</h3>
+    {% set can_edit = current_user.has_permission('stammdaten') %}
+    {% if can_edit %}
     <div class="card-options">
       <button type="button" data-url="{{ url_for('accounting.fiscal_year_new') }}"
               onclick="openFiscalYearModal(this)" class="btn btn-primary">
         <i class="fas fa-plus me-1"></i> Neues Buchungsjahr
       </button>
     </div>
+    {% endif %}
   </div>
   <div class="card-body p-0">
     {% if not fiscal_years %}
@@ -56,19 +59,44 @@
           </td>
           <td class="text-end text-nowrap">
             {% if not fy.closed %}
+            {% if can_edit %}
             <button type="button" data-url="{{ url_for('accounting.fiscal_year_edit', year=fy.year) }}"
                onclick="openFiscalYearModal(this)" class="btn btn-outline-secondary btn-sm">
               <i class="fas fa-edit me-1"></i> Bearbeiten
             </button>
+            {% endif %}
+            {% if can_close %}
+            {% set blocker = close_blockers.get(fy.year) %}
+            {% if blocker %}
+            {# Ausgegraute Knöpfe zeigen kein title — der Grund hängt am Wrapper. #}
+            <span class="d-inline-block" tabindex="0" title="{{ blocker }}"
+                  id="fy-close-blocked-{{ fy.year }}">
+              <button type="button" class="btn btn-warning btn-sm" disabled>
+                <i class="fas fa-lock me-1"></i> Abschließen
+              </button>
+            </span>
+            {% else %}
             <a href="{{ url_for('accounting.fiscal_year_close', year=fy.year) }}"
-               class="btn btn-warning btn-sm">
+               class="btn btn-warning btn-sm" id="fy-close-{{ fy.year }}">
               <i class="fas fa-lock me-1"></i> Abschließen
             </a>
+            {% endif %}
+            {% endif %}
+            {% elif can_close %}
+            {% set blocker = reopen_blockers.get(fy.year) %}
+            {% if blocker %}
+            <span class="d-inline-block" tabindex="0" title="{{ blocker }}"
+                  id="fy-reopen-blocked-{{ fy.year }}">
+              <button type="button" class="btn btn-outline-secondary btn-sm" disabled>
+                <i class="fas fa-lock-open me-1"></i> Wieder öffnen
+              </button>
+            </span>
             {% else %}
             <a href="{{ url_for('accounting.fiscal_year_reopen', year=fy.year) }}"
-               class="btn btn-outline-secondary btn-sm">
+               class="btn btn-outline-secondary btn-sm" id="fy-reopen-{{ fy.year }}">
               <i class="fas fa-lock-open me-1"></i> Wieder öffnen
             </a>
+            {% endif %}
             {% endif %}
           </td>
         </tr>

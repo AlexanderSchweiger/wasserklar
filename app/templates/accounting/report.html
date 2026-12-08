@@ -102,32 +102,39 @@
       </div>
       <div class="card-body p-0">
         <div class="table-responsive">
-        <table class="table table-hover table-sm mb-0">
+        {# Je Zeile: Stand 1.1. + Einnahmen + Ausgaben + Umbuchungen = Stand 31.12.
+           Umbuchungen (z. B. Bareinzahlung Kassa → Bank) heben sich in der Summe auf. #}
+        <table class="table table-hover table-sm mb-0" id="report-account-development">
           <thead>
             <tr>
               <th>Konto</th>
               <th>IBAN</th>
               <th class="text-end">Stand 1.1.{{ year }}</th>
-              <th class="text-end">Bewegung {{ year }}</th>
+              <th class="text-end">Einnahmen</th>
+              <th class="text-end">Ausgaben</th>
+              <th class="text-end">Umbuchungen</th>
               <th class="text-end">Stand 31.12.{{ year }}</th>
             </tr>
           </thead>
           <tbody>
-            {% set ns = namespace(sum_jan1=0, sum_dec31=0) %}
+            {% set ns = namespace(jan1=0, inc=0, exp=0, tr=0, dec31=0) %}
             {% for k in konten_list %}
-            {% set ns.sum_jan1 = ns.sum_jan1 + k.jan1 %}
-            {% set ns.sum_dec31 = ns.sum_dec31 + k.dec31 %}
+            {% set ns.jan1 = ns.jan1 + k.jan1 %}
+            {% set ns.inc = ns.inc + k.einnahmen %}
+            {% set ns.exp = ns.exp + k.ausgaben %}
+            {% set ns.tr = ns.tr + k.transfers_netto %}
+            {% set ns.dec31 = ns.dec31 + k.dec31 %}
             <tr>
               <td>
-                <a href="{{ url_for('accounting.bookings', year=year, real_account_id=k.id) }}"
+                <a href="{{ url_for('accounting.bookings', year=year, real_account_id=k.ra.id) }}"
                    class="text-reset text-decoration-none fw-bold"
-                   title="Buchungen für dieses Bankkonto anzeigen">{{ k.name }}</a>
+                   title="Buchungen für dieses Bankkonto anzeigen">{{ k.ra.name }}</a>
               </td>
-              <td class="text-muted" style="font-size:.85em">{{ k.iban }}</td>
+              <td class="text-muted" style="font-size:.85em">{{ k.ra.iban or '' }}</td>
               <td class="text-end">{{ k.jan1|de_number }} €</td>
-              <td class="text-end {{ 'text-success' if k.bewegung >= 0 else 'text-danger' }}">
-                {{ k.bewegung|de_number }} €
-              </td>
+              <td class="text-end text-success">{{ k.einnahmen|de_number }} €</td>
+              <td class="text-end text-danger">{{ k.ausgaben|de_number }} €</td>
+              <td class="text-end">{{ k.transfers_netto|de_number(signed=true) }} €</td>
               <td class="text-end fw-bold {{ 'text-success' if k.dec31 >= 0 else 'text-danger' }}">
                 {{ k.dec31|de_number }} €
               </td>
@@ -137,12 +144,12 @@
           <tfoot class="table-light">
             <tr>
               <th colspan="2">Gesamt</th>
-              <th class="text-end">{{ ns.sum_jan1|de_number }} €</th>
-              <th class="text-end {{ 'text-success' if (ns.sum_dec31 - ns.sum_jan1) >= 0 else 'text-danger' }}">
-                {{ (ns.sum_dec31 - ns.sum_jan1)|de_number }} €
-              </th>
-              <th class="text-end fw-bold {{ 'text-success' if ns.sum_dec31 >= 0 else 'text-danger' }}">
-                {{ ns.sum_dec31|de_number }} €
+              <th class="text-end">{{ ns.jan1|de_number }} €</th>
+              <th class="text-end">{{ ns.inc|de_number }} €</th>
+              <th class="text-end">{{ ns.exp|de_number }} €</th>
+              <th class="text-end">{{ ns.tr|de_number(signed=true) }} €</th>
+              <th class="text-end fw-bold {{ 'text-success' if ns.dec31 >= 0 else 'text-danger' }}">
+                {{ ns.dec31|de_number }} €
               </th>
             </tr>
           </tfoot>

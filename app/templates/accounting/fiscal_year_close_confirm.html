@@ -10,6 +10,15 @@
   keine Buchungen mehr angelegt, geändert oder storniert werden.
 </div>
 
+{% if open_count %}
+<div class="alert alert-info" id="fy-close-open-bookings">
+  <i class="fas fa-info-circle me-1"></i>
+  {% if open_count == 1 %}1 offene Buchung{% else %}{{ open_count }} offene Buchungen{% endif %}
+  im Jahr {{ fiscal_year.year }} {{ 'wird' if open_count == 1 else 'werden' }} beim Abschluss
+  <strong>verbucht</strong> (festgeschrieben).
+</div>
+{% endif %}
+
 <div class="card">
   <div class="card-header">
     <h3 class="card-title">Kontostände Buchungsjahr {{ fiscal_year.year }}</h3>
@@ -23,7 +32,7 @@
           <th class="text-end">Stand 01.01.{{ fiscal_year.year }}</th>
           <th class="text-end">Einnahmen</th>
           <th class="text-end">Ausgaben</th>
-          <th class="text-end">Transfers netto</th>
+          <th class="text-end">Umbuchungen</th>
           <th class="text-end">Stand 31.12.{{ fiscal_year.year }}</th>
         </tr>
       </thead>

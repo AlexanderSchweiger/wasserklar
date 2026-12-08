@@ -20,6 +20,7 @@ from app.documents import service as documents_svc
 from app.accounting import services as acc_svc
 from app.accounting import handover as handover_svc
 from app.accounting import posting as posting_svc
+from app.auth.permissions import PERM_STAMMDATEN
 from app import tax_service
 from app.extensions import db
 from app.models import Account, Booking, BookingGroup, Document, Invoice, OpenItem, WaterTariff, Customer, Project, RealAccount, RealAccountYearBalance, FiscalYear, FiscalYearReopenLog, Transfer, BillingPeriod, Property, PropertyOwnership, WaterMeter
@@ -2167,20 +2168,9 @@ def report():
         year, real_account_id=real_account_id or None
     )
 
-    # Kontenentwicklung Bankkonten
-    konten_list = []
-    for ra in all_real_accounts:
-        jan1 = acc_svc.jan1_balance(ra, year)
-        dec31 = acc_svc.year_end_balance(ra, year)
-        bewegung = acc_svc.year_booking_total(ra.id, year)
-        konten_list.append({
-            "id": ra.id,
-            "name": ra.name,
-            "iban": ra.iban or "",
-            "jan1": jan1,
-            "bewegung": Decimal(str(bewegung)),
-            "dec31": dec31,
-        })
+    # Kontenentwicklung je Geldkonto — dieselbe Quelle wie die Abschluss-Bestätigung
+    # (je Zeile: Stand 1.1. + Einnahmen + Ausgaben + Umbuchungen = Stand 31.12.)
+    konten_list = acc_svc.fiscal_year_close_summary(year)
 
     # Rechnungsläufe des Jahres (nach created_at; nicht bankkonto-gebunden)
     billing_runs_year = acc_svc.year_billing_runs(year)
@@ -2255,24 +2245,19 @@ def report_export_excel():
         c.border = BORDER
 
     # ---- Daten ermitteln ----
-    all_real_accounts = RealAccount.query.order_by(RealAccount.name).all()
-
     bookings_year = acc_svc.year_bookings(year)
 
     income_rows, expense_rows, total_income, total_expense, balance = (
         acc_svc.year_income_expense(year)
     )
 
-    # Kontenentwicklung
-    konten_list = []
-    for ra in all_real_accounts:
-        jan1 = acc_svc.jan1_balance(ra, year)
-        dec31 = acc_svc.year_end_balance(ra, year)
-        bewegung = acc_svc.year_booking_total(ra.id, year)
-        konten_list.append({
-            "name": ra.name, "iban": ra.iban or "",
-            "jan1": jan1, "bewegung": Decimal(str(bewegung)), "dec31": dec31,
-        })
+    # Kontenentwicklung — dieselbe Quelle wie Seite und Abschluss-Bestätigung
+    konten_list = [
+        {"name": k["ra"].name, "iban": k["ra"].iban or "", "jan1": k["jan1"],
+         "einnahmen": k["einnahmen"], "ausgaben": k["ausgaben"],
+         "umbuchungen": k["transfers_netto"], "dec31": k["dec31"]}
+        for k in acc_svc.fiscal_year_close_summary(year)
+    ]
 
     # Projektübersicht
     project_list = acc_svc.year_project_summary(year)
@@ -2392,21 +2377,23 @@ def report_export_excel():
     # ================================================================
     # BLATT 4: Bankkonten-Entwicklung
     # ================================================================
+    # Je Zeile: Stand 1.1. + Einnahmen + Ausgaben + Umbuchungen = Stand 31.12.
     ws4 = wb.create_sheet("Konten")
-    _hdr(ws4, 1, ["Konto", "IBAN", f"Stand 1.1.{year}", f"Bewegung {year}", f"Stand 31.12.{year}"])
+    _hdr(ws4, 1, ["Konto", "IBAN", f"Stand 1.1.{year}", "Einnahmen", "Ausgaben",
+                  "Umbuchungen", f"Stand 31.12.{year}"])
+    value_keys = ("jan1", "einnahmen", "ausgaben", "umbuchungen", "dec31")
+    sums = dict.fromkeys(value_keys, Decimal("0"))
     r4 = 2
-    sum_jan1 = Decimal("0"); sum_dec31 = Decimal("0")
     for k in konten_list:
         ws4.cell(row=r4, column=1, value=k["name"])
         ws4.cell(row=r4, column=2, value=k["iban"])
-        _eur(ws4, r4, 3, k["jan1"])
-        _eur(ws4, r4, 4, k["bewegung"])
-        _eur(ws4, r4, 5, k["dec31"])
-        sum_jan1 += k["jan1"]; sum_dec31 += k["dec31"]
+        for col, key in enumerate(value_keys, 3):
+            _eur(ws4, r4, col, k[key])
+            sums[key] += k[key]
         r4 += 1
     ws4.cell(row=r4, column=1, value="Gesamt").font = TOTAL_FONT
-    for col, val in [(3, sum_jan1), (4, sum_dec31 - sum_jan1), (5, sum_dec31)]:
-        c = _eur(ws4, r4, col, val); c.font = TOTAL_FONT; c.border = BORDER
+    for col, key in enumerate(value_keys, 3):
+        c = _eur(ws4, r4, col, sums[key]); c.font = TOTAL_FONT; c.border = BORDER
     _autowidth(ws4)
 
     # ================================================================
@@ -3839,7 +3826,16 @@ def transfer_delete(transfer_id):
 @login_required
 def fiscal_years():
     years = FiscalYear.query.order_by(FiscalYear.year.desc()).all()
-    return render_template("accounting/fiscal_years.html", fiscal_years=years)
+    # Abschließen/Wiederöffnen mit dem Recht der Seite (accounting/__init__.py, Stammdaten) —
+    # ausgegraut samt Grund, wenn die Reihenfolge nicht passt.
+    can_close = current_user.has_permission(PERM_STAMMDATEN)
+    close_blockers = {fy.year: acc_svc.fiscal_year_close_blocker(fy)
+                      for fy in years if not fy.closed}
+    reopen_blockers = {fy.year: acc_svc.fiscal_year_reopen_blocker(fy)
+                       for fy in years if fy.closed}
+    return render_template("accounting/fiscal_years.html", fiscal_years=years,
+                           can_close=can_close, close_blockers=close_blockers,
+                           reopen_blockers=reopen_blockers)
 
 
 @bp.route("/fiscal-years/new", methods=["GET", "POST"])
@@ -3942,39 +3938,26 @@ def _fiscal_year_modal_saved(year):
 @bp.route("/fiscal-years/<int:year>/close", methods=["GET", "POST"])
 @login_required
 def fiscal_year_close(year):
-    from datetime import datetime as _dt
     fy = db.get_or_404(FiscalYear, year)
-    if fy.closed:
-        flash(f"Buchungsjahr {year} ist bereits abgeschlossen.", "warning")
+    blocker = acc_svc.fiscal_year_close_blocker(fy)
+    if blocker:
+        flash(blocker, "warning")
         return redirect(url_for("accounting.fiscal_years"))
-
-    real_accs = RealAccount.query.order_by(RealAccount.name).all()
 
     if request.method == "POST":
         try:
-            # Jahresabschlussstand pro Bankkonto speichern
-            for ra in real_accs:
-                dec31 = _year_end_balance(ra, year)
-                existing = RealAccountYearBalance.query.filter_by(
-                    real_account_id=ra.id, year=year
-                ).first()
-                if existing:
-                    existing.closing_balance = dec31
-                else:
-                    db.session.add(RealAccountYearBalance(
-                        real_account_id=ra.id,
-                        year=year,
-                        closing_balance=dec31,
-                    ))
-            fy.closed = True
-            fy.closed_at = _dt.utcnow()
-            fy.closed_by_id = current_user.id
+            posted = acc_svc.close_fiscal_year(fy, current_user.id)
             db.session.commit()
         except Exception as e:
             db.session.rollback()
             flash(f"Fehler beim Jahresabschluss – alle Änderungen wurden zurückgesetzt: {e}", "danger")
             return redirect(url_for("accounting.fiscal_years"))
-        flash(f"Buchungsjahr {year} wurde abgeschlossen.", "success")
+        msg = f"Buchungsjahr {year} wurde abgeschlossen."
+        if posted == 1:
+            msg += " 1 offene Buchung wurde verbucht."
+        elif posted:
+            msg += f" {posted} offene Buchungen wurden verbucht."
+        flash(msg, "success")
         return redirect(url_for("accounting.fiscal_years"))
 
     # GET – Zusammenfassung über zentralen Service ermitteln
@@ -3984,6 +3967,7 @@ def fiscal_year_close(year):
         "accounting/fiscal_year_close_confirm.html",
         fiscal_year=fy,
         summary=summary,
+        open_count=acc_svc.fiscal_year_open_bookings(fy).count(),
     )
 
 
@@ -3991,8 +3975,9 @@ def fiscal_year_close(year):
 @login_required
 def fiscal_year_reopen(year):
     fy = db.get_or_404(FiscalYear, year)
-    if not fy.closed:
-        flash(f"Buchungsjahr {year} ist nicht abgeschlossen.", "warning")
+    blocker = acc_svc.fiscal_year_reopen_blocker(fy)
+    if blocker:
+        flash(blocker, "warning")
         return redirect(url_for("accounting.fiscal_years"))
     if request.method == "POST":
         reason = request.form.get("reason", "").strip()
