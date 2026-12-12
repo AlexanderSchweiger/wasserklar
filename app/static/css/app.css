@@ -48,6 +48,16 @@
   color: #fff !important;
 }
 
+/* Tabler 1.0.0 setzt die Badge-Schrift standardmaessig auf --tblr-secondary
+   (Grau). `badge bg-secondary` ohne eigene Textfarbe ist damit Grau auf
+   Grau und unlesbar (Format-Spalte im Bankimport, Mahnstufen, „Inaktiv“).
+   Ohne text-*-Klasse bekommt es weisse Schrift auf etwas dunklerem Grau
+   (#5c6878, ~5,8:1). */
+.badge.bg-secondary:not([class*="text-"]) {
+  background-color: #5c6878 !important;
+  color: #fff !important;
+}
+
 /* Icon-only Buttons: Tabler-`btn-icon`-Look ohne Massen-Replace
    in ~40 Templates. Greift, wenn der Button-Inhalt ein einzelnes <i>- oder
    <svg>-Element ist — Buttons mit Icon + Text bleiben unangetastet.
